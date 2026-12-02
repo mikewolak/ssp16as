@@ -135,6 +135,9 @@ static void name_table(uint32_t nt, unsigned base)
 }
 
 static void svp_command(uint16_t k) { SVP_XST = k; }
+#ifndef SVP_K_START
+#define SVP_K_START 1u                      /* first frame number (a test build starts near the counter's wrap) */
+#endif
 static void svp_wait(void) { while (!(SVP_STAT & 1u)) poll_vb(); }
 
 int main(void)
@@ -160,7 +163,7 @@ int main(void)
     vdp_reg(1, 0x54);
 
     rate = (VDP_CTRL & 1u) ? 50u : 60u;
-    k = 1;
+    k = SVP_K_START;
     svp_command(k);
     svp_wait();
     vbl_base = vbl_total;
@@ -185,6 +188,7 @@ int main(void)
             frames = 0; vbl_base = vbl_total;
         }
         k++;
-        if (k == 0) k = 1;
+        if (k == 0xFFFFu) k = 1;            /* the command k + 1 is never 0: a write of XST = 0 does not set the SSP's
+                                               command flag; 1 has the parity of 0xFFFF */
     }
 }
